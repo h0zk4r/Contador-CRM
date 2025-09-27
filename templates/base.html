@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}ContadorCRM{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        html {
+            overflow-y: scroll; /* Fuerza la barra de scroll para evitar el "salto" de la página */
+        }
+        .sidebar {
+            flex-shrink: 0; /* Evita que la barra lateral se encoja */
+        }
+        .theme-swatch {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid var(--bs-secondary-bg);
+            transition: all 0.2s;
+            color: var(--bs-emphasis-color);
+            background-color: var(--bs-tertiary-bg);
+        }
+        .theme-swatch.active {
+            border-color: var(--bs-primary);
+            transform: scale(1.15);
+        }
+    </style>
+    <script>
+        // Este script se ejecuta inmediatamente para evitar el "flash" de cambio de tema.
+        (function () {
+            const storedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-bs-theme', storedTheme);
+        })();
+    </script>
+</head>
+<body>
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <div class="sidebar bg-dark text-white p-3 d-flex flex-column">
+            <div>
+                <h4 class="mb-4">ContadorCRM</h4>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link {% if active == 'inicio' %}active{% else %}text-white{% endif %}" href="/">🏠 Inicio</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active == 'clientes' %}active{% else %}text-white{% endif %}" href="/clientes">👥 Clientes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active == 'obligaciones' %}active{% else %}text-white{% endif %}" href="/obligaciones">📑 Obligaciones</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active == 'tareas' %}active{% else %}text-white{% endif %}" href="/tareas">📝 Tareas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active == 'config' %}active{% else %}text-white{% endif %}" href="/config">⚙️ Configuración</a>
+                    </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if active == 'plantillas' %}active{% else %}text-white{% endif %}" href="/plantillas">📋 Plantillas</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if active == 'calendario' %}active{% else %}text-white{% endif %}" href="/calendario">🗓️ Calendario</a>
+                </li>
+                <hr class="text-white-50">
+                <li class="nav-item">
+                    <a class="nav-link text-danger" href="/logout">🚪 Cerrar Sesión</a>
+                </li>
+                </ul>
+            </div>
+            <div class="mt-auto text-center small">
+                <!-- Selector de Tema Simplificado -->
+                <div class="d-flex justify-content-center gap-2 mb-3">
+                    <div class="theme-swatch" data-theme="light" title="Tema Claro">☀️</div>
+                    <div class="theme-swatch" data-theme="dark" title="Tema Oscuro">🌙</div>
+                </div>
+
+                <hr class="text-white-50">
+                <p class="mb-0 text-white-50">&copy; 2025 CRMSysPeru</p>
+            </div>
+
+        </div>
+
+        <!-- Main content -->
+        <div class="content flex-grow-1 p-4">
+            <div class="topbar bg-primary text-white p-2 mb-4 rounded d-flex justify-content-between align-items-center">
+                <h2 class="m-0">{% block header %}{% endblock %}</h2>
+                <div class="d-flex align-items-center">
+                    {% if global_config.get('logo_estudio') %}
+                        <img src="{{ url_for('static', filename='uploads/' + global_config.get('logo_estudio')) }}" alt="Logo" style="height: 40px; margin-right: 15px;">
+                    {% endif %}
+                    <span class="fs-5 d-none d-lg-block">
+                        {{ global_config.get('nombre_estudio', 'Mi Estudio Contable') }}
+                    </span>
+                </div>
+            </div>
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const docElement = document.documentElement;
+            const themeSwatches = document.querySelectorAll('[data-theme]');
+
+            const setActiveThemeSwatch = (theme) => {
+                themeSwatches.forEach(swatch => {
+                    swatch.classList.toggle('active', swatch.dataset.theme === theme);
+                });
+            };
+
+            // Marcar el botón activo al cargar la página
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            setActiveThemeSwatch(currentTheme);
+
+            // Añadir el listener a los botones
+            themeSwatches.forEach(swatch => {
+                swatch.addEventListener('click', () => {
+                    const selectedTheme = swatch.dataset.theme;
+                    localStorage.setItem('theme', selectedTheme);
+                    docElement.setAttribute('data-bs-theme', selectedTheme);
+                    setActiveThemeSwatch(selectedTheme);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración - ContadorCRM{% endblock %}
+
+{% block header %}Configuración{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5>Datos del Estudio Contable</h5>
+    </div>
+    <div class="card-body">
+        <p>Esta información se podrá usar en el futuro para generar reportes y documentos.</p>
+        <form method="POST" enctype="multipart/form-data">
+            <div class="mb-3">
+                <label for="nombre_estudio" class="form-label">Nombre del Estudio</label>
+                <input type="text" id="nombre_estudio" name="nombre_estudio" class="form-control" value="{{ config.get('nombre_estudio', '') }}">
+            </div>
+            <div class="mb-3">
+                <label for="ruc_estudio" class="form-label">RUC del Estudio</label>
+                <input type="text" id="ruc_estudio" name="ruc_estudio" class="form-control" value="{{ config.get('ruc_estudio', '') }}">
+            </div>
+            <div class="mb-3">
+                <label for="direccion_estudio" class="form-label">Dirección</label>
+                <input type="text" id="direccion_estudio" name="direccion_estudio" class="form-control" value="{{ config.get('direccion_estudio', '') }}">
+            </div>
+            <div class="mb-3">
+                <label for="telefono_estudio" class="form-label">Teléfono</label>
+                <input type="text" id="telefono_estudio" name="telefono_estudio" class="form-control" value="{{ config.get('telefono_estudio', '') }}">
+            </div>
+            <div class="mb-3">
+                <label for="email_estudio" class="form-label">Email de Contacto</label>
+                <input type="email" id="email_estudio" name="email_estudio" class="form-control" value="{{ config.get('email_estudio', '') }}">
+            </div>
+            <div class="mb-3">
+                <label for="logo_estudio_file" class="form-label">Logo del Estudio</label>
+                <input type="file" id="logo_estudio_file" name="logo_estudio_file" class="form-control" accept="image/png, image/jpeg, image/gif">
+                {% if config.get('logo_estudio') %}
+                <small class="form-text text-muted">Logo actual: {{ config.get('logo_estudio') }}. Subir uno nuevo lo reemplazará.</small>
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar Configuración</button>
+        </form>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h5>Gestión de Datos</h5>
+    </div>
+    <div class="card-body">
+        <h6>Exportar Datos</h6>
+        <p>Descarga una copia de seguridad de tus datos en formato CSV.</p>
+        <a href="{{ url_for('exportar_datos', modelo='clientes') }}" class="btn btn-secondary">Exportar Clientes</a>
+        <a href="{{ url_for('exportar_datos', modelo='obligaciones') }}" class="btn btn-secondary">Exportar Obligaciones</a>
+        <a href="{{ url_for('exportar_datos', modelo='tareas') }}" class="btn btn-secondary">Exportar Tareas</a>
+        
+        <hr class="my-4">
+
+        <h6>Importar Clientes</h6>
+        <p>Sube un archivo CSV para agregar nuevos clientes masivamente. El archivo debe tener las columnas: <code>nombre</code>, <code>documento</code>, <code>domicilio</code>, <code>contacto</code>, <code>email</code>, <code>telefono</code>. Los clientes con un documento ya existente serán ignorados.</p>
+        <form action="{{ url_for('importar_clientes') }}" method="POST" enctype="multipart/form-data">
+            <div class="input-group">
+                <input type="file" class="form-control" name="archivo_clientes" accept=".csv" required>
+                <button class="btn btn-success" type="submit">Importar Clientes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

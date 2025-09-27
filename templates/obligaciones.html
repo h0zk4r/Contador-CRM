@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Obligaciones - ContadorCRM{% endblock %}
+{% block header %}Obligaciones Tributarias{% endblock %}
+
+{% block content %}
+{# Sacamos la fecha "hoy" usando datetime que pasamos desde app.py #}
+{% set today = datetime.utcnow().date() %}
+
+<h3>Registrar nueva obligación</h3>
+
+<form method="POST" action="{{ url_for('nueva_obligacion') }}" class="row g-3 mb-4">
+    <div class="col-md-3">
+        <select name="cliente_id" class="form-select" required>
+            <option value="">-- Selecciona Cliente --</option>
+            {% for cliente in clientes %}
+            <option value="{{ cliente.id }}">{{ cliente.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <input type="text" name="tipo" class="form-control" placeholder="Tipo de obligación" required>
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="fecha_vencimiento" class="form-control" required>
+    </div>
+    <div class="col-md-3">
+        <input type="text" name="observaciones" class="form-control" placeholder="Observaciones">
+    </div>
+    <div class="col-md-1">
+        <button type="submit" class="btn btn-primary w-100">➕</button>
+    </div>
+</form>
+
+<h3>Lista de obligaciones</h3>
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Vencimiento</th>
+            <th>Estado</th>
+            <th>Obs.</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for ob in obligaciones_paginadas.items %}
+        <tr class="{% if ob.fecha_vencimiento < today and ob.estado != 'Pagado' %}table-danger{% elif ob.fecha_vencimiento == today and ob.estado != 'Pagado' %}table-warning{% else %}table-success{% endif %}">
+            <td>{{ ob.id }}</td>
+            <td>{{ ob.cliente.nombre }}</td>
+            <td>{{ ob.tipo }}</td>
+            <td>{{ ob.fecha_vencimiento.strftime('%d/%m/%Y') }}</td>
+            <td>
+                <span class="badge bg-{% if ob.estado=='Pendiente' %}warning{% elif ob.estado=='Presentado' %}info{% elif ob.estado=='Pagado' %}success{% else %}danger{% endif %}">
+                    {{ ob.estado }}
+                </span>
+            </td>
+            <td>{{ ob.observaciones }}</td>
+            <td>
+                <a href="{{ url_for('cambiar_estado', id=ob.id, estado='Pendiente') }}" class="btn btn-warning btn-sm">⏳</a>
+                <a href="{{ url_for('cambiar_estado', id=ob.id, estado='Presentado') }}" class="btn btn-info btn-sm">📑</a>
+                <a href="{{ url_for('cambiar_estado', id=ob.id, estado='Pagado') }}" class="btn btn-success btn-sm">✅</a>
+                <a href="{{ url_for('cambiar_estado', id=ob.id, estado='Vencido') }}" class="btn btn-danger btn-sm">❌</a>
+                <a href="{{ url_for('editar_obligacion', id=ob.id) }}" class="btn btn-primary btn-sm">✏️</a>
+                <a href="{{ url_for('eliminar_obligacion', id=ob.id) }}" class="btn btn-danger btn-sm" 
+                    onclick="return confirm('¿Seguro que deseas eliminar esta obligación?');">🗑️</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- Paginación -->
+<nav aria-label="Paginación de obligaciones">
+  <ul class="pagination justify-content-center">
+    <li class="page-item {% if not obligaciones_paginadas.has_prev %}disabled{% endif %}">
+      <a class="page-link" href="{{ url_for('obligaciones', page=obligaciones_paginadas.prev_num) }}">Anterior</a>
+    </li>
+    {% for page_num in obligaciones_paginadas.iter_pages() %}
+      <li class="page-item {% if page_num == obligaciones_paginadas.page %}active{% endif %}">
+        <a class="page-link" href="{{ url_for('obligaciones', page=page_num) }}">{{ page_num }}</a>
+      </li>
+    {% endfor %}
+    <li class="page-item {% if not obligaciones_paginadas.has_next %}disabled{% endif %}">
+      <a class="page-link" href="{{ url_for('obligaciones', page=obligaciones_paginadas.next_num) }}">Siguiente</a>
+    </li>
+  </ul>
+</nav>
+{% endblock %}

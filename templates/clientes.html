@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Clientes - ContadorCRM{% endblock %}
+
+{% block header %}Gestión de Clientes{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-3 align-items-center">
+        <div class="col-md-6">
+            <!-- Botón para agregar cliente -->
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAgregar">Agregar Cliente</button>
+        </div>
+        <div class="col-md-6">
+            <form method="GET" action="{{ url_for('clientes') }}" class="d-flex">
+                <input class="form-control me-2" type="search" id="search-input" placeholder="Buscar por nombre, documento o contacto..." name="q" value="{{ search_query or '' }}">
+                <button class="btn btn-outline-success" type="submit" id="search-button">Buscar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla de clientes -->
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nombre / Razón Social</th>
+                <th>Documento</th>
+                <th>Contacto</th>
+                <th>Email</th>
+                <th>Teléfono</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="clientes-table-body">
+            {% for cliente in clientes.items %}
+            <tr>
+                <td><a href="{{ url_for('ver_cliente', id=cliente.id) }}">{{ cliente.nombre }}</a></td>
+                <td>{{ cliente.documento }}</td>
+                <td>{{ cliente.contacto }}</td>
+                <td>{{ cliente.email }}</td>
+                <td>{{ cliente.telefono }}</td>
+                <td>
+                    <a href="{{ url_for('ver_cliente', id=cliente.id) }}" class="btn btn-info btn-sm" title="Ver Ficha">👁️</a>
+                    <a href="{{ url_for('editar_cliente', id=cliente.id) }}" class="btn btn-warning btn-sm" title="Editar">✏️</a>
+                    <a href="{{ url_for('eliminar_cliente', id=cliente.id) }}" class="btn btn-danger btn-sm" title="Eliminar" onclick="return confirm('¿Estás seguro de que deseas eliminar este cliente? Se eliminarán también todas sus obligaciones asociadas.');">🗑️</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Paginación -->
+    <nav aria-label="Paginación de clientes" id="paginacion-clientes">
+      <ul class="pagination justify-content-center">
+        <li class="page-item {% if not clientes.has_prev %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('clientes', page=clientes.prev_num, q=search_query) }}">Anterior</a>
+        </li>
+        {% for page_num in clientes.iter_pages() %}
+          <li class="page-item {% if page_num == clientes.page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('clientes', page=page_num, q=search_query) }}">{{ page_num }}</a>
+          </li>
+        {% endfor %}
+        <li class="page-item {% if not clientes.has_next %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('clientes', page=clientes.next_num, q=search_query) }}">Siguiente</a>
+        </li>
+      </ul>
+    </nav>
+</div>
+
+<!-- Modal Agregar Cliente -->
+<div class="modal fade" id="modalAgregar" tabindex="-1" aria-labelledby="modalAgregarLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('clientes') }}">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalAgregarLabel">Agregar Cliente</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+            <div class="mb-3">
+                <label class="form-label">Nombre / Razón Social</label>
+                <input type="text" class="form-control" name="nombre" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Documento (RUC/DNI/CE)</label>
+                <input type="text" class="form-control" name="documento" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Domicilio fiscal</label>
+                <input type="text" class="form-control" name="domicilio">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Contacto</label>
+                <input type="text" class="form-control" name="contacto">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" name="email">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Teléfono</label>
+                <input type="text" class="form-control" name="telefono">
+            </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Guardar</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('search-input');
+    const tableBody = document.getElementById('clientes-table-body');
+    const paginacion = document.getElementById('paginacion-clientes');
+    const searchButton = document.getElementById('search-button');
+    let debounceTimer;
+
+    searchInput.addEventListener('input', function() {
+        const query = searchInput.value;
+
+        // Ocultar el botón de búsqueda y la paginación durante la búsqueda en vivo
+        searchButton.style.display = 'none';
+        paginacion.style.display = 'none';
+
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            fetch(`{{ url_for('buscar_clientes') }}?q=${query}`)
+                .then(response => response.text())
+                .then(html => {
+                    tableBody.innerHTML = html;
+                });
+        }, 300); // Espera 300ms después de que el usuario deja de escribir
+    });
+});
+</script>
+
+{% endblock %}

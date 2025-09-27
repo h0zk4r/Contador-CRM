@@ -1,0 +1,53 @@
+/* Definición de temas de acento */
+[data-accent-theme="blue"] {
+    --bs-primary: #0d6efd;
+    --bs-primary-rgb: 13, 110, 253;
+}
+[data-accent-theme="green"] {
+    --bs-primary: #198754;
+    --bs-primary-rgb: 25, 135, 84;
+}
+[data-accent-theme="orange"] {
+    --bs-primary: #fd7e14;
+    --bs-primary-rgb: 253, 126, 20;
+}
+[data-accent-theme="red"] {
+    --bs-primary: #dc3545;
+    --bs-primary-rgb: 220, 53, 69;
+}
+[data-accent-theme="purple"] {
+    --bs-primary: #6f42c1;
+    --bs-primary-rgb: 111, 66, 193;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f8f9fa;
+}
+
+.sidebar {
+    width: 220px;
+    min-height: 100vh;
+}
+
+.nav-link {
+    margin-bottom: 10px;
+}
+
+.nav-link:hover {
+    background-color: var(--bs-primary); /* Usar variable de color */
+    border-radius: 5px;
+}
+
+.content {
+    background-color: var(--bs-body-bg); /* Se adapta al tema claro/oscuro */
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+.nav-link.active {
+    background-color: var(--bs-primary); /* Usar variable de color */
+    border-radius: 5px;
+    font-weight: bold;
+    color: white !important;
+}

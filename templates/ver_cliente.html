@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Ficha Cliente - {{ cliente.nombre }}{% endblock %}
+
+{# Sacamos la fecha "hoy" usando datetime que pasamos desde app.py #}
+{% set today = datetime.utcnow().date() %}
+
+{% block header %}Ficha del Cliente{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card mt-3">
+        <div class="card-body">
+            <p><strong>Nombre / Razón Social:</strong> {{ cliente.nombre }}</p>
+            <p><strong>Documento:</strong> {{ cliente.documento }}</p>
+            <p><strong>Domicilio fiscal:</strong> {{ cliente.domicilio }}</p>
+            <p><strong>Contacto:</strong> {{ cliente.contacto }}</p>
+            <p><strong>Email:</strong> <a href="mailto:{{ cliente.email }}">{{ cliente.email }}</a></p>
+            <p><strong>Teléfono:</strong> <a href="https://wa.me/{{ cliente.telefono.replace(' ', '').replace('+', '') }}" target="_blank">{{ cliente.telefono }}</a></p>
+        </div>
+        <div class="card-footer">
+            <a href="{{ url_for('editar_cliente', id=cliente.id) }}" class="btn btn-warning">Editar</a>
+            <a href="{{ url_for('clientes') }}" class="btn btn-secondary">Volver a Clientes</a>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header">
+            <h4>Obligaciones Asociadas</h4>
+        </div>
+        <div class="card-body">
+            {% if cliente.obligaciones %}
+            <table class="table table-bordered table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Tipo</th>
+                        <th>Vencimiento</th>
+                        <th>Estado</th>
+                        <th>Observaciones</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ob in cliente.obligaciones|sort(attribute='fecha_vencimiento', reverse=True) %}
+                    <tr class="{% if ob.fecha_vencimiento < today and ob.estado != 'Pagado' %}table-danger{% elif ob.fecha_vencimiento == today and ob.estado != 'Pagado' %}table-warning{% else %}table-success{% endif %}">
+                        <td>{{ ob.tipo }}</td>
+                        <td>{{ ob.fecha_vencimiento.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            <span class="badge bg-{% if ob.estado=='Pendiente' %}warning{% elif ob.estado=='Presentado' %}info{% elif ob.estado=='Pagado' %}success{% else %}danger{% endif %}">
+                                {{ ob.estado }}
+                            </span>
+                        </td>
+                        <td>{{ ob.observaciones }}</td>
+                        <td>
+                            <a href="{{ url_for('editar_obligacion', id=ob.id) }}" class="btn btn-primary btn-sm" title="Editar Obligación">✏️</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="text-muted">Este cliente no tiene obligaciones registradas.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

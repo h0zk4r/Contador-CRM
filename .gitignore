@@ -1,0 +1,13 @@
+# Archivos de entorno virtual (si usas uno)
+venv/
+
+# Base de datos
+*.db
+*.sqlite3
+
+# Archivos de caché de Python
+__pycache__/
+*.pyc
+
+# Carpeta de archivos subidos por el usuario
+/static/uploads/

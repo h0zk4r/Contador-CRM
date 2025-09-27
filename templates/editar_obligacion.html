@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Editar Obligación - ContadorCRM{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4 text-primary">Editar Obligación</h2>
+
+    <form method="POST">
+        <div class="mb-3">
+            <label class="form-label">Cliente</label>
+            <select name="cliente_id" class="form-control">
+                {% for cliente in clientes %}
+                <option value="{{ cliente.id }}" {% if cliente.id == obligacion.cliente_id %}selected{% endif %}>
+                    {{ cliente.nombre }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Tipo</label>
+            <input type="text" name="tipo" class="form-control" value="{{ obligacion.tipo }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Fecha de Vencimiento</label>
+            <input type="date" name="fecha_vencimiento" class="form-control" 
+                   value="{{ obligacion.fecha_vencimiento }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Estado</label>
+            <select name="estado" class="form-control">
+                <option {% if obligacion.estado == 'Pendiente' %}selected{% endif %}>Pendiente</option>
+                <option {% if obligacion.estado == 'Presentado' %}selected{% endif %}>Presentado</option>
+                <option {% if obligacion.estado == 'Pagado' %}selected{% endif %}>Pagado</option>
+                <option {% if obligacion.estado == 'Vencido' %}selected{% endif %}>Vencido</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Observaciones</label>
+            <textarea name="observaciones" class="form-control">{{ obligacion.observaciones }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
+        <a href="{{ url_for('obligaciones') }}" class="btn btn-secondary">↩️ Cancelar</a>
+    </form>
+</div>
+{% endblock %}

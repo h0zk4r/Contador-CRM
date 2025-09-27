@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Plantillas de Comunicación - ContadorCRM{% endblock %}
+
+{% block header %}Plantillas de Comunicación{% endblock %}
+
+{% block content %}
+<style>
+    .accordion-body pre {
+        white-space: pre-wrap; /* Permite que el texto se ajuste y no desborde */
+        word-wrap: break-word;   /* Asegura que las palabras largas se rompan si es necesario */
+    }
+</style>
+
+<p class="mb-4">Utiliza estas plantillas para agilizar tu comunicación con los clientes. Simplemente haz clic en "Copiar" y pega el texto en tu correo electrónico o WhatsApp.</p>
+
+<div class="accordion" id="accordionPlantillas">
+
+  <!-- Plantilla 1: Recordatorio de Vencimiento -->
+  <div class="accordion-item">
+    <h2 class="accordion-header" id="headingOne">
+      <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
+        1. Recordatorio de Vencimiento de Impuestos
+      </button>
+    </h2>
+    <div id="collapseOne" class="accordion-collapse collapse show" aria-labelledby="headingOne" data-bs-parent="#accordionPlantillas">
+      <div class="accordion-body">
+        <pre id="plantilla1" class="p-3 bg-body-tertiary rounded">Estimado(a) [Nombre del Cliente],
+
+Le escribo para recordarle que el próximo [Fecha de Vencimiento] vence el plazo para la declaración y/o pago de [Nombre del Impuesto].
+
+Para proceder, por favor asegúrese de que tengamos toda la documentación necesaria.
+
+Quedo a su disposición ante cualquier consulta.
+
+Saludos cordiales.</pre>
+        <button class="btn btn-primary btn-sm mt-2 copy-btn" data-target="plantilla1">Copiar Texto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plantilla 2: Solicitud de Documentos -->
+  <div class="accordion-item">
+    <h2 class="accordion-header" id="headingTwo">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+        2. Solicitud de Documentos para Declaración Mensual
+      </button>
+    </h2>
+    <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#accordionPlantillas">
+      <div class="accordion-body">
+        <pre id="plantilla2" class="p-3 bg-body-tertiary rounded">Estimado(a) [Nombre del Cliente],
+
+Espero que se encuentre muy bien.
+
+Le escribo para solicitarle amablemente los documentos correspondientes al período [Mes/Año] para preparar su declaración de impuestos. Necesitamos:
+
+- Comprobantes de ventas (facturas, boletas).
+- Comprobantes de compras y gastos.
+- Reporte de caja/bancos.
+
+Por favor, envíelos antes del [Fecha Límite para Envío] para poder procesarlos a tiempo.
+
+Gracias de antemano.</pre>
+        <button class="btn btn-primary btn-sm mt-2 copy-btn" data-target="plantilla2">Copiar Texto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plantilla 3: Notificación de Declaración Presentada -->
+  <div class="accordion-item">
+    <h2 class="accordion-header" id="headingThree">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+        3. Notificación de Declaración Presentada
+      </button>
+    </h2>
+    <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#accordionPlantillas">
+      <div class="accordion-body">
+        <pre id="plantilla3" class="p-3 bg-body-tertiary rounded">Estimado(a) [Nombre del Cliente],
+
+Le informo que su declaración de [Nombre del Impuesto] correspondiente al período [Mes/Año] ha sido presentada exitosamente.
+
+Le adjunto la constancia de presentación para sus archivos.
+
+[Si aplica: El monto a pagar es de S/ [Monto] y vence el [Fecha de Pago].]
+
+Cualquier consulta, no dude en contactarme.
+
+Saludos.</pre>
+        <button class="btn btn-primary btn-sm mt-2 copy-btn" data-target="plantilla3">Copiar Texto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plantilla 4: Bienvenida a Nuevo Cliente -->
+  <div class="accordion-item">
+    <h2 class="accordion-header" id="headingFour">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+        4. Mensaje de Bienvenida a Nuevo Cliente
+      </button>
+    </h2>
+    <div id="collapseFour" class="accordion-collapse collapse" aria-labelledby="headingFour" data-bs-parent="#accordionPlantillas">
+      <div class="accordion-body">
+        <pre id="plantilla4" class="p-3 bg-body-tertiary rounded">¡Bienvenido(a) a [Nombre de tu Estudio Contable]!
+
+Estamos muy contentos de tenerle como cliente. Mi nombre es [Tu Nombre] y seré su contador asignado.
+
+Para iniciar, le pido por favor que nos facilite la información inicial solicitada en el correo anterior. Nuestro principal canal de comunicación será por este medio y a través de WhatsApp al [Tu Número].
+
+Estamos para servirle. ¡Empecemos a trabajar juntos!</pre>
+        <button class="btn btn-primary btn-sm mt-2 copy-btn" data-target="plantilla4">Copiar Texto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plantilla 5: Aviso de Cambio Normativo -->
+  <div class="accordion-item">
+    <h2 class="accordion-header" id="headingFive">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFive" aria-expanded="false" aria-controls="collapseFive">
+        5. Aviso Importante sobre Cambios en la Normativa
+      </button>
+    </h2>
+    <div id="collapseFive" class="accordion-collapse collapse" aria-labelledby="headingFive" data-bs-parent="#accordionPlantillas">
+      <div class="accordion-body">
+        <pre id="plantilla5" class="p-3 bg-body-tertiary rounded">COMUNICADO IMPORTANTE
+
+Estimados clientes,
+
+Les informamos que recientemente se ha publicado una nueva normativa [o modificación] referente a [Tema de la Norma, ej: la emisión de comprobantes electrónicos].
+
+Este cambio implica que [Explicación breve del cambio y cómo afecta al cliente]. Estaremos implementando los ajustes necesarios para cumplir con la nueva disposición.
+
+Nos pondremos en contacto con ustedes si se requiere alguna acción de su parte.
+
+Atentamente,
+El equipo de [Nombre de tu Estudio Contable].</pre>
+        <button class="btn btn-primary btn-sm mt-2 copy-btn" data-target="plantilla5">Copiar Texto</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const copyButtons = document.querySelectorAll('.copy-btn');
+
+    copyButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const targetId = this.getAttribute('data-target');
+            const textToCopy = document.getElementById(targetId).innerText;
+
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const originalText = this.innerText;
+                this.innerText = '¡Copiado!';
+                this.classList.add('btn-success');
+                setTimeout(() => {
+                    this.innerText = originalText;
+                    this.classList.remove('btn-success');
+                }, 2000);
+            }).catch(err => {
+                console.error('Error al copiar: ', err);
+            });
+        });
+    });
+});
+</script>
+
+{% endblock %}
