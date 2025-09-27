@@ -10,26 +10,9 @@ import io
 from flask import Response, jsonify
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 
-app = Flask(__name__)
-
-# Configuración de la base de datos
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'una-clave-secreta-por-defecto-para-desarrollo')
-# Usará la URL de la base de datos de Render si existe, si no, usará el archivo local sqlite.
-db_uri = os.environ.get('DATABASE_URL')
-if db_uri and db_uri.startswith("postgres://"):
-    db_uri = db_uri.replace("postgres://", "postgresql://", 1)
-app.config['SQLALCHEMY_DATABASE_URI'] = db_uri or 'sqlite:///clientes.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-UPLOAD_FOLDER = 'static/uploads'
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-
-db = SQLAlchemy(app)
-login_manager = LoginManager(app)
-login_manager.login_view = 'login' # Redirige a esta vista si el usuario no está logueado
-login_manager.login_message = "Por favor, inicie sesión para acceder a esta página."
-login_manager.login_message_category = "info"
-
+# Inicializamos las extensiones sin vincularlas a una app todavía
+db = SQLAlchemy()
+login_manager = LoginManager()
 
 
 # -------------------------------
@@ -89,17 +72,6 @@ def inject_global_config():
     config_items = Configuracion.query.all()
     config_dict = {item.clave: item.valor for item in config_items}
     return dict(global_config=config_dict)
-
-@login_manager.user_loader
-def load_user(user_id):
-    return User.query.get(int(user_id))
-
-
-# Crear carpeta de uploads si no existe
-if not os.path.exists(UPLOAD_FOLDER):
-    os.makedirs(UPLOAD_FOLDER)
-
-
 
 # -------------------------------
 # Rutas principales
@@ -519,3 +491,42 @@ def importar_clientes():
 # -------------------------------
 # Inicializar DB
 # -------------------------------
+
+def create_app():
+    """Crea y configura una instancia de la aplicación Flask (Application Factory)."""
+    app = Flask(__name__)
+
+    # --- Configuración ---
+    app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'una-clave-secreta-por-defecto-para-desarrollo')
+    
+    # Usará la URL de la base de datos de Render si existe, si no, usará el archivo local sqlite.
+    db_uri = os.environ.get('DATABASE_URL')
+    if db_uri and db_uri.startswith("postgres://"):
+        db_uri = db_uri.replace("postgres://", "postgresql://", 1)
+    app.config['SQLALCHEMY_DATABASE_URI'] = db_uri or 'sqlite:///clientes.db'
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+    UPLOAD_FOLDER = 'static/uploads'
+    app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+    # --- Inicializar Extensiones ---
+    db.init_app(app)
+    login_manager.init_app(app)
+    login_manager.login_view = 'login'
+    login_manager.login_message = "Por favor, inicie sesión para acceder a esta página."
+    login_manager.login_message_category = "info"
+
+    # --- Registrar Blueprints (Rutas) ---
+    # Aquí es donde se registrarían las rutas si las moviéramos a otros archivos.
+    # Por ahora, como están en este mismo archivo, Flask las encontrará.
+
+    # --- Registrar Context Processors y otros ---
+    app.context_processor(inject_global_config)
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(int(user_id))
+
+    return app
+
+app = create_app()
