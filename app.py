@@ -3,6 +3,8 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import or_
 from datetime import datetime, timedelta
 import os
+import secrets
+from PIL import Image
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 import pandas as pd
@@ -70,6 +72,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(200), nullable=False)
     is_admin = db.Column(db.Boolean, default=False, nullable=False)
+    image_file = db.Column(db.String(20), nullable=False, default='default.jpg')
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -152,6 +155,44 @@ def register():
 def logout():
     logout_user()
     return redirect(url_for('login'))
+
+def save_picture(form_picture):
+    """Guarda y redimensiona la imagen de perfil subida."""
+    from flask import current_app
+    random_hex = secrets.token_hex(8)
+    _, f_ext = os.path.splitext(form_picture.filename)
+    picture_fn = random_hex + f_ext
+    picture_path = os.path.join(current_app.root_path, 'static/uploads', picture_fn)
+
+    # Redimensionar la imagen
+    output_size = (150, 150)
+    i = Image.open(form_picture)
+    i.thumbnail(output_size)
+    i.save(picture_path)
+
+    return picture_fn
+
+@login_required
+def perfil():
+    """Muestra la página de perfil y maneja la actualización de la foto."""
+    if request.method == 'POST':
+        if 'picture' in request.files:
+            file = request.files['picture']
+            if file.filename != '':
+                # Borrar la foto anterior si no es la de por defecto
+                if current_user.image_file != 'default.jpg':
+                    old_picture_path = os.path.join(app.root_path, 'static/uploads', current_user.image_file)
+                    if os.path.exists(old_picture_path):
+                        os.remove(old_picture_path)
+                
+                picture_file = save_picture(file)
+                current_user.image_file = picture_file
+                db.session.commit()
+                flash('¡Tu foto de perfil ha sido actualizada!', 'success')
+                return redirect(url_for('perfil'))
+
+    return render_template('perfil.html', active="perfil")
+
 
 # -------------------------------
 # Administración
@@ -637,6 +678,7 @@ def create_app():
         app.add_url_rule('/login', view_func=login, methods=['GET', 'POST'])
         app.add_url_rule('/register', view_func=register, methods=['GET', 'POST'])
         app.add_url_rule('/logout', view_func=logout)
+        app.add_url_rule('/perfil', view_func=perfil, methods=['GET', 'POST'])
         app.add_url_rule('/clientes', view_func=clientes, methods=['GET', 'POST'])
         app.add_url_rule('/clientes/buscar', view_func=buscar_clientes)
         app.add_url_rule('/admin/usuarios', view_func=admin_usuarios)

@@ -108,6 +108,11 @@
                     <span class="fs-5 d-none d-lg-block">
                         {{ global_config.get('nombre_estudio', 'Mi Estudio Contable') }}
                     </span>
+                    {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('perfil') }}">
+                        <img src="{{ url_for('static', filename='uploads/' + current_user.image_file) }}" class="rounded-circle ms-3" style="width: 40px; height: 40px; object-fit: cover;" alt="Foto de perfil">
+                    </a>
+                    {% endif %}
                 </div>
             </div>
             {% block content %}{% endblock %}
