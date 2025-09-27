@@ -154,6 +154,51 @@ def logout():
     return redirect(url_for('login'))
 
 # -------------------------------
+# Administración
+# -------------------------------
+from functools import wraps
+
+def admin_required(f):
+    """Decorador para restringir el acceso solo a administradores."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_authenticated or not current_user.is_admin:
+            flash("Acceso no autorizado. Se requiere rol de administrador.", "danger")
+            return redirect(url_for('index'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+@login_required
+@admin_required
+def admin_usuarios():
+    """Muestra la página de gestión de usuarios."""
+    usuarios = User.query.order_by(User.id).all()
+    return render_template('admin_usuarios.html', usuarios=usuarios, active="admin_usuarios")
+
+@login_required
+@admin_required
+def admin_crear_usuario():
+    """Procesa el formulario para crear un nuevo usuario."""
+    if request.method == 'POST':
+        username = request.form['username']
+        email = request.form['email']
+        password = request.form['password']
+        is_admin = 'is_admin' in request.form
+
+        if User.query.filter_by(username=username).first():
+            flash(f'El nombre de usuario "{username}" ya existe.', 'danger')
+        elif User.query.filter_by(email=email).first():
+            flash(f'El email "{email}" ya está en uso.', 'danger')
+        else:
+            new_user = User(username=username, email=email, is_admin=is_admin)
+            new_user.set_password(password)
+            db.session.add(new_user)
+            db.session.commit()
+            flash(f'Usuario "{username}" creado con éxito.', 'success')
+    return redirect(url_for('admin_usuarios'))
+
+
+# -------------------------------
 # Clientes
 # -------------------------------
 def clientes():
@@ -513,6 +558,8 @@ def create_app():
         app.add_url_rule('/logout', view_func=logout)
         app.add_url_rule('/clientes', view_func=clientes, methods=['GET', 'POST'])
         app.add_url_rule('/clientes/buscar', view_func=buscar_clientes)
+        app.add_url_rule('/admin/usuarios', view_func=admin_usuarios)
+        app.add_url_rule('/admin/usuarios/crear', view_func=admin_crear_usuario, methods=['POST'])
         app.add_url_rule('/clientes/ver/<int:id>', view_func=ver_cliente)
         app.add_url_rule('/clientes/editar/<int:id>', view_func=editar_cliente, methods=['GET', 'POST'])
         app.add_url_rule('/clientes/eliminar/<int:id>', view_func=eliminar_cliente)
