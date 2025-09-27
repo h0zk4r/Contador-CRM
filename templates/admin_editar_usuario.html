@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Editar Usuario - Admin{% endblock %}
+
+{% block header %}Editar Usuario: {{ user.username }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-6">
+            <!-- Formulario para editar datos del usuario -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 fw-bold text-primary">Datos del Usuario</h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('admin_editar_usuario', user_id=user.id) }}">
+                        <div class="form-group mb-3">
+                            <label for="username" class="form-label">Nombre de Usuario</label>
+                            <input type="text" class="form-control" id="username" name="username" value="{{ user.username }}" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="is_admin" name="is_admin" {% if user.is_admin %}checked{% endif %} {% if current_user.id == user.id %}disabled{% endif %}>
+                            <label class="form-check-label" for="is_admin">¿Es Administrador?</label>
+                            {% if current_user.id == user.id %}<small class="form-text text-muted d-block">No puedes cambiar tu propio rol de administrador.</small>{% endif %}
+                        </div>
+                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                        <a href="{{ url_for('admin_usuarios') }}" class="btn btn-secondary">Volver</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <!-- Formulario para cambiar contraseña -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 fw-bold text-primary">Cambiar Contraseña</h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('admin_cambiar_password', user_id=user.id) }}">
+                        <div class="form-group mb-3">
+                            <label for="password" class="form-label">Nueva Contraseña</label>
+                            <input type="password" class="form-control" id="password" name="password" placeholder="Ingresa la nueva contraseña" required>
+                        </div>
+                        <button type="submit" class="btn btn-warning">Actualizar Contraseña</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

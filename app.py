@@ -212,6 +212,52 @@ def admin_eliminar_usuario(user_id):
     flash(f"Usuario '{user_a_eliminar.username}' eliminado con éxito.", "success")
     return redirect(url_for('admin_usuarios'))
 
+@login_required
+@admin_required
+def admin_editar_usuario(user_id):
+    """Muestra y procesa el formulario para editar un usuario."""
+    user_a_editar = User.query.get_or_404(user_id)
+
+    if request.method == 'POST':
+        # Actualizar datos básicos
+        new_username = request.form['username']
+        new_email = request.form['email']
+
+        # Validar que el nuevo username no esté en uso por OTRO usuario
+        if new_username != user_a_editar.username and User.query.filter_by(username=new_username).first():
+            flash(f'El nombre de usuario "{new_username}" ya existe.', 'danger')
+            return redirect(url_for('admin_editar_usuario', user_id=user_id))
+
+        # Validar que el nuevo email no esté en uso por OTRO usuario
+        if new_email != user_a_editar.email and User.query.filter_by(email=new_email).first():
+            flash(f'El email "{new_email}" ya está en uso.', 'danger')
+            return redirect(url_for('admin_editar_usuario', user_id=user_id))
+
+        user_a_editar.username = new_username
+        user_a_editar.email = new_email
+        
+        # Solo se puede cambiar el rol si no es el usuario actual
+        if current_user.id != user_a_editar.id:
+            user_a_editar.is_admin = 'is_admin' in request.form
+
+        db.session.commit()
+        flash(f'Usuario "{user_a_editar.username}" actualizado con éxito.', 'success')
+        return redirect(url_for('admin_usuarios'))
+
+    return render_template('admin_editar_usuario.html', user=user_a_editar, active="admin_usuarios")
+
+@login_required
+@admin_required
+def admin_cambiar_password(user_id):
+    """Procesa el cambio de contraseña para un usuario."""
+    if request.method == 'POST':
+        user_a_editar = User.query.get_or_404(user_id)
+        password = request.form['password']
+        user_a_editar.set_password(password)
+        db.session.commit()
+        flash(f"Contraseña del usuario '{user_a_editar.username}' actualizada con éxito.", "success")
+    return redirect(url_for('admin_editar_usuario', user_id=user_id))
+
 
 # -------------------------------
 # Clientes
@@ -576,6 +622,8 @@ def create_app():
         app.add_url_rule('/admin/usuarios', view_func=admin_usuarios)
         app.add_url_rule('/admin/usuarios/crear', view_func=admin_crear_usuario, methods=['POST'])
         app.add_url_rule('/admin/usuarios/eliminar/<int:user_id>', view_func=admin_eliminar_usuario, methods=['GET'])
+        app.add_url_rule('/admin/usuarios/editar/<int:user_id>', view_func=admin_editar_usuario, methods=['GET', 'POST'])
+        app.add_url_rule('/admin/usuarios/cambiar_password/<int:user_id>', view_func=admin_cambiar_password, methods=['POST'])
         app.add_url_rule('/clientes/ver/<int:id>', view_func=ver_cliente)
         app.add_url_rule('/clientes/editar/<int:id>', view_func=editar_cliente, methods=['GET', 'POST'])
         app.add_url_rule('/clientes/eliminar/<int:id>', view_func=eliminar_cliente)
