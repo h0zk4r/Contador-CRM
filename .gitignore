@@ -10,7 +10,7 @@ __pycache__/
 *.pyc
 
 # Carpeta de archivos subidos por el usuario
-# Ignora todo dentro de la carpeta de uploads...
-static/uploads/*
-# ...excepto el archivo de perfil por defecto.
-!static/uploads/default.jpg
+# Ignora todos los archivos de imagen comunes, excepto el de por defecto.
+static/uploads/*.png
+static/uploads/*.jpeg
+static/uploads/*.gif
