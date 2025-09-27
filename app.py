@@ -197,6 +197,21 @@ def admin_crear_usuario():
             flash(f'Usuario "{username}" creado con éxito.', 'success')
     return redirect(url_for('admin_usuarios'))
 
+@login_required
+@admin_required
+def admin_eliminar_usuario(user_id):
+    """Elimina un usuario."""
+    # Evitar que un admin se elimine a sí mismo
+    if current_user.id == user_id:
+        flash("No puedes eliminar tu propia cuenta de administrador.", "danger")
+        return redirect(url_for('admin_usuarios'))
+
+    user_a_eliminar = User.query.get_or_404(user_id)
+    db.session.delete(user_a_eliminar)
+    db.session.commit()
+    flash(f"Usuario '{user_a_eliminar.username}' eliminado con éxito.", "success")
+    return redirect(url_for('admin_usuarios'))
+
 
 # -------------------------------
 # Clientes
@@ -560,6 +575,7 @@ def create_app():
         app.add_url_rule('/clientes/buscar', view_func=buscar_clientes)
         app.add_url_rule('/admin/usuarios', view_func=admin_usuarios)
         app.add_url_rule('/admin/usuarios/crear', view_func=admin_crear_usuario, methods=['POST'])
+        app.add_url_rule('/admin/usuarios/eliminar/<int:user_id>', view_func=admin_eliminar_usuario, methods=['GET'])
         app.add_url_rule('/clientes/ver/<int:id>', view_func=ver_cliente)
         app.add_url_rule('/clientes/editar/<int:id>', view_func=editar_cliente, methods=['GET', 'POST'])
         app.add_url_rule('/clientes/eliminar/<int:id>', view_func=eliminar_cliente)

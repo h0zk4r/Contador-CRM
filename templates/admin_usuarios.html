@@ -64,6 +64,7 @@
                                     <th>Usuario</th>
                                     <th>Email</th>
                                     <th>Rol</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -73,6 +74,13 @@
                                     <td>{{ user.username }}</td>
                                     <td>{{ user.email }}</td>
                                     <td>{% if user.is_admin %}<span class="badge bg-success">Admin</span>{% else %}<span class="badge bg-secondary">Usuario</span>{% endif %}</td>
+                                    <td class="text-nowrap">
+                                        {% if current_user.id != user.id %}
+                                        <a href="{{ url_for('admin_eliminar_usuario', user_id=user.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('¿Estás seguro de que deseas eliminar a este usuario? Esta acción no se puede deshacer.');">
+                                            🗑️ Eliminar
+                                        </a>
+                                        {% endif %}
+                                    </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
