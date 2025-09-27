@@ -13,7 +13,7 @@ from flask_login import LoginManager, UserMixin, login_user, logout_user, login_
 app = Flask(__name__)
 
 # Configuración de la base de datos
-app.config['SECRET_KEY'] = 'una-clave-secreta-muy-dificil-de-adivinar' # ¡Cambia esto por algo seguro!
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'una-clave-secreta-por-defecto-para-desarrollo')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///clientes.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
