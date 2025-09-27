@@ -14,7 +14,11 @@ app = Flask(__name__)
 
 # Configuración de la base de datos
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'una-clave-secreta-por-defecto-para-desarrollo')
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///clientes.db'
+# Usará la URL de la base de datos de Render si existe, si no, usará el archivo local sqlite.
+db_uri = os.environ.get('DATABASE_URL')
+if db_uri and db_uri.startswith("postgres://"):
+    db_uri = db_uri.replace("postgres://", "postgresql://", 1)
+app.config['SQLALCHEMY_DATABASE_URI'] = db_uri or 'sqlite:///clientes.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 UPLOAD_FOLDER = 'static/uploads'
