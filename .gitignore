@@ -10,7 +10,7 @@ __pycache__/
 *.pyc
 
 # Carpeta de archivos subidos por el usuario
-# Ignora todos los archivos de imagen comunes, excepto el de por defecto.
-static/uploads/*.png
-static/uploads/*.jpeg
-static/uploads/*.gif
+# Ignora todo el contenido de la carpeta de uploads...
+/static/uploads/*
+# ...excepto este archivo, para que la carpeta no sea ignorada por Git.
+!/static/uploads/.gitkeep
