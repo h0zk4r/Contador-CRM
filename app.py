@@ -9,10 +9,12 @@ import pandas as pd
 import io
 from flask import Response, jsonify
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from flask_migrate import Migrate
 
 # Inicializamos las extensiones sin vincularlas a una app todavía
 db = SQLAlchemy()
 login_manager = LoginManager()
+migrate = Migrate()
 
 
 # -------------------------------
@@ -461,6 +463,7 @@ def create_app():
 
     # --- Inicializar Extensiones ---
     db.init_app(app)
+    migrate.init_app(app, db)
     login_manager.init_app(app)
     login_manager.login_view = 'login'
     login_manager.login_message = "Por favor, inicie sesión para acceder a esta página."
