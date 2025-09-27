@@ -39,10 +39,12 @@
                             <label for="password" class="form-label">Contraseña</label>
                             <input type="password" class="form-control" id="password" name="password" required>
                         </div>
+                        {% if current_user.id == 1 %}
                         <div class="form-check mb-3">
                             <input type="checkbox" class="form-check-input" id="is_admin" name="is_admin">
                             <label class="form-check-label" for="is_admin">¿Es Administrador?</label>
                         </div>
+                        {% endif %}
                         <button type="submit" class="btn btn-primary w-100">Crear Usuario</button>
                     </form>
                 </div>
@@ -75,10 +77,18 @@
                                     <td>{{ user.email }}</td>
                                     <td>{% if user.is_admin %}<span class="badge bg-success">Admin</span>{% else %}<span class="badge bg-secondary">Usuario</span>{% endif %}</td>
                                     <td class="text-nowrap">
-                                        {% if current_user.id != user.id %}
+                                        {# El botón de editar solo aparece si:
+                                           1. El usuario a editar NO es el super-admin (id=1), O
+                                           2. El usuario actual ES el super-admin (id=1) y se está editando a sí mismo. #}
+                                        {% if user.id != 1 or current_user.id == 1 %}
                                         <a href="{{ url_for('admin_editar_usuario', user_id=user.id) }}" class="btn btn-warning btn-sm">
                                             ✏️ Editar
                                         </a>
+                                        {% endif %}
+                                        {# Solo mostramos el botón de eliminar si:
+                                           1. No es el usuario actual.
+                                           2. El usuario a eliminar NO es admin, O el usuario actual es el super-admin (id=1). #}
+                                        {% if current_user.id != user.id and (not user.is_admin or current_user.id == 1) %}
                                         <a href="{{ url_for('admin_eliminar_usuario', user_id=user.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('¿Estás seguro de que deseas eliminar a este usuario? Esta acción no se puede deshacer.');">
                                             🗑️ Eliminar
                                         </a>

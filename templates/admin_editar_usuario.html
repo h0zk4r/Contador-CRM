@@ -24,9 +24,15 @@
                             <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
                         </div>
                         <div class="form-check mb-3">
-                            <input type="checkbox" class="form-check-input" id="is_admin" name="is_admin" {% if user.is_admin %}checked{% endif %} {% if current_user.id == user.id %}disabled{% endif %}>
+                            {# La casilla de admin está deshabilitada si:
+                               1. Estás editando tu propio perfil.
+                               2. NO eres el super-admin (id=1). #}
+                            <input type="checkbox" class="form-check-input" id="is_admin" name="is_admin" 
+                                {% if user.is_admin %}checked{% endif %} 
+                                {% if current_user.id == user.id or current_user.id != 1 %}disabled{% endif %}>
                             <label class="form-check-label" for="is_admin">¿Es Administrador?</label>
                             {% if current_user.id == user.id %}<small class="form-text text-muted d-block">No puedes cambiar tu propio rol de administrador.</small>{% endif %}
+                            {% if current_user.id != 1 and user.id != current_user.id %}<small class="form-text text-muted d-block">Solo el super-administrador puede cambiar este rol.</small>{% endif %}
                         </div>
                         <button type="submit" class="btn btn-primary">Guardar Cambios</button>
                         <a href="{{ url_for('admin_usuarios') }}" class="btn btn-secondary">Volver</a>

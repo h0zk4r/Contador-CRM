@@ -183,7 +183,12 @@ def admin_crear_usuario():
         username = request.form['username']
         email = request.form['email']
         password = request.form['password']
+        
+        # Solo el super-admin (id=1) puede crear otros administradores.
         is_admin = 'is_admin' in request.form
+        if is_admin and current_user.id != 1:
+            flash("Solo el super-administrador puede crear otros administradores.", "warning")
+            is_admin = False # Forzar a que el nuevo usuario no sea admin
 
         if User.query.filter_by(username=username).first():
             flash(f'El nombre de usuario "{username}" ya existe.', 'danger')
@@ -207,6 +212,12 @@ def admin_eliminar_usuario(user_id):
         return redirect(url_for('admin_usuarios'))
 
     user_a_eliminar = User.query.get_or_404(user_id)
+    
+    # Solo el super-admin (id=1) puede eliminar a otros administradores.
+    if user_a_eliminar.is_admin and current_user.id != 1:
+        flash("Solo el super-administrador puede eliminar a otros administradores.", "danger")
+        return redirect(url_for('admin_usuarios'))
+
     db.session.delete(user_a_eliminar)
     db.session.commit()
     flash(f"Usuario '{user_a_eliminar.username}' eliminado con éxito.", "success")
@@ -217,6 +228,11 @@ def admin_eliminar_usuario(user_id):
 def admin_editar_usuario(user_id):
     """Muestra y procesa el formulario para editar un usuario."""
     user_a_editar = User.query.get_or_404(user_id)
+
+    # Un admin normal no puede editar al super-admin (id=1)
+    if user_a_editar.id == 1 and current_user.id != 1:
+        flash("No tienes permiso para editar al super-administrador.", "danger")
+        return redirect(url_for('admin_usuarios'))
 
     if request.method == 'POST':
         # Actualizar datos básicos
@@ -238,7 +254,11 @@ def admin_editar_usuario(user_id):
         
         # Solo se puede cambiar el rol si no es el usuario actual
         if current_user.id != user_a_editar.id:
-            user_a_editar.is_admin = 'is_admin' in request.form
+            # Y solo el super-admin (id=1) puede cambiar el rol de otros
+            if current_user.id == 1:
+                user_a_editar.is_admin = 'is_admin' in request.form
+            elif 'is_admin' in request.form != user_a_editar.is_admin:
+                flash("Solo el super-administrador puede cambiar el rol de otros usuarios.", "warning")
 
         db.session.commit()
         flash(f'Usuario "{user_a_editar.username}" actualizado con éxito.', 'success')
