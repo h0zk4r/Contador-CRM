@@ -11,11 +11,21 @@ from flask import Response, jsonify
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from flask_migrate import Migrate
 
+# Define la convención de nombres para las constraints de la base de datos.
+# Esto soluciona el error "ValueError: Constraint must have a name" con SQLite.
+metadata = SQLAlchemy().metadata
+metadata.naming_convention = {
+    "ix": 'ix_%(column_0_label)s',
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s"
+}
+
 # Inicializamos las extensiones sin vincularlas a una app todavía
-db = SQLAlchemy()
+db = SQLAlchemy(metadata=metadata)
 login_manager = LoginManager()
 migrate = Migrate()
-
 
 # -------------------------------
 # Modelos
@@ -57,7 +67,9 @@ class Configuracion(db.Model):
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(200), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False, nullable=False)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -121,17 +133,21 @@ def register():
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
-        user_existente = User.query.filter_by(username=username).first()
-        if user_existente:
+        email = request.form['email']
+        if User.query.filter_by(username=username).first():
             flash('El nombre de usuario ya existe.', 'warning')
+        elif User.query.filter_by(email=email).first():
+            flash('El correo electrónico ya está en uso.', 'warning')
         else:
-            new_user = User(username=username)
+            # El primer usuario registrado siempre será un administrador
+            new_user = User(username=username, email=email, is_admin=True)
             new_user.set_password(password)
             db.session.add(new_user)
             db.session.commit()
             flash('¡Usuario registrado con éxito! Ahora puede iniciar sesión.', 'success')
             return redirect(url_for('login'))
     return render_template('register.html')
+
 
 def logout():
     logout_user()
