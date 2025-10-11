@@ -14,7 +14,7 @@
                     <h6 class="m-0 fw-bold text-primary">Datos del Usuario</h6>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="{{ url_for('admin_editar_usuario', user_id=user.id) }}">
+                    <form method="POST" action="{{ url_for('main.admin_editar_usuario', user_id=user.id) }}">
                         <div class="form-group mb-3">
                             <label for="username" class="form-label">Nombre de Usuario</label>
                             <input type="text" class="form-control" id="username" name="username" value="{{ user.username }}" required>
@@ -35,7 +35,7 @@
                             {% if current_user.id != 1 and user.id != current_user.id %}<small class="form-text text-muted d-block">Solo el super-administrador puede cambiar este rol.</small>{% endif %}
                         </div>
                         <button type="submit" class="btn btn-primary">Guardar Cambios</button>
-                        <a href="{{ url_for('admin_usuarios') }}" class="btn btn-secondary">Volver</a>
+                        <a href="{{ url_for('main.admin_usuarios') }}" class="btn btn-secondary">Volver</a>
                     </form>
                 </div>
             </div>
@@ -47,7 +47,7 @@
                     <h6 class="m-0 fw-bold text-primary">Cambiar Contraseña</h6>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="{{ url_for('admin_cambiar_password', user_id=user.id) }}">
+                    <form method="POST" action="{{ url_for('main.admin_cambiar_password', user_id=user.id) }}">
                         <div class="form-group mb-3">
                             <label for="password" class="form-label">Nueva Contraseña</label>
                             <input type="password" class="form-control" id="password" name="password" placeholder="Ingresa la nueva contraseña" required>

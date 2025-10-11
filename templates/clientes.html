@@ -12,7 +12,7 @@
             <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAgregar">Agregar Cliente</button>
         </div>
         <div class="col-md-6">
-            <form method="GET" action="{{ url_for('clientes') }}" class="d-flex">
+            <form method="GET" action="{{ url_for('main.clientes') }}" class="d-flex">
                 <input class="form-control me-2" type="search" id="search-input" placeholder="Buscar por nombre, documento o contacto..." name="q" value="{{ search_query or '' }}">
                 <button class="btn btn-outline-success" type="submit" id="search-button">Buscar</button>
             </form>
@@ -34,15 +34,15 @@
         <tbody id="clientes-table-body">
             {% for cliente in clientes.items %}
             <tr>
-                <td><a href="{{ url_for('ver_cliente', id=cliente.id) }}">{{ cliente.nombre }}</a></td>
+                <td><a href="{{ url_for('main.ver_cliente', id=cliente.id) }}">{{ cliente.nombre }}</a></td>
                 <td>{{ cliente.documento }}</td>
                 <td>{{ cliente.contacto }}</td>
                 <td>{{ cliente.email }}</td>
                 <td>{{ cliente.telefono }}</td>
                 <td>
-                    <a href="{{ url_for('ver_cliente', id=cliente.id) }}" class="btn btn-info btn-sm" title="Ver Ficha">👁️</a>
-                    <a href="{{ url_for('editar_cliente', id=cliente.id) }}" class="btn btn-warning btn-sm" title="Editar">✏️</a>
-                    <a href="{{ url_for('eliminar_cliente', id=cliente.id) }}" class="btn btn-danger btn-sm" title="Eliminar" onclick="return confirm('¿Estás seguro de que deseas eliminar este cliente? Se eliminarán también todas sus obligaciones asociadas.');">🗑️</a>
+                    <a href="{{ url_for('main.ver_cliente', id=cliente.id) }}" class="btn btn-info btn-sm" title="Ver Ficha">👁️</a>
+                    <a href="{{ url_for('main.editar_cliente', id=cliente.id) }}" class="btn btn-warning btn-sm" title="Editar">✏️</a>
+                    <a href="{{ url_for('main.eliminar_cliente', id=cliente.id) }}" class="btn btn-danger btn-sm" title="Eliminar" onclick="return confirm('¿Estás seguro de que deseas eliminar este cliente? Se eliminarán también todas sus obligaciones asociadas.');">🗑️</a>
                 </td>
             </tr>
             {% endfor %}
@@ -53,15 +53,15 @@
     <nav aria-label="Paginación de clientes" id="paginacion-clientes">
       <ul class="pagination justify-content-center">
         <li class="page-item {% if not clientes.has_prev %}disabled{% endif %}">
-          <a class="page-link" href="{{ url_for('clientes', page=clientes.prev_num, q=search_query) }}">Anterior</a>
+          <a class="page-link" href="{{ url_for('main.clientes', page=clientes.prev_num, q=search_query) }}">Anterior</a>
         </li>
         {% for page_num in clientes.iter_pages() %}
           <li class="page-item {% if page_num == clientes.page %}active{% endif %}">
-            <a class="page-link" href="{{ url_for('clientes', page=page_num, q=search_query) }}">{{ page_num }}</a>
+            <a class="page-link" href="{{ url_for('main.clientes', page=page_num, q=search_query) }}">{{ page_num }}</a>
           </li>
         {% endfor %}
         <li class="page-item {% if not clientes.has_next %}disabled{% endif %}">
-          <a class="page-link" href="{{ url_for('clientes', page=clientes.next_num, q=search_query) }}">Siguiente</a>
+          <a class="page-link" href="{{ url_for('main.clientes', page=clientes.next_num, q=search_query) }}">Siguiente</a>
         </li>
       </ul>
     </nav>
@@ -71,7 +71,7 @@
 <div class="modal fade" id="modalAgregar" tabindex="-1" aria-labelledby="modalAgregarLabel" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
-      <form method="POST" action="{{ url_for('clientes') }}">
+      <form method="POST" action="{{ url_for('main.clientes') }}">
         <div class="modal-header">
           <h5 class="modal-title" id="modalAgregarLabel">Agregar Cliente</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -101,6 +101,14 @@
                 <label class="form-label">Teléfono</label>
                 <input type="text" class="form-control" name="telefono">
             </div>
+            <div class="mb-3">
+                <label class="form-label">Régimen Tributario</label>
+                <input type="text" class="form-control" name="regimen_tributario" placeholder="Ej: RER, MYPE, General">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Tipos de Impuestos</label>
+                <input type="text" class="form-control" name="tipos_impuestos" placeholder="Ej: IGV, Renta, PLAME">
+            </div>
         </div>
         <div class="modal-footer">
           <button type="submit" class="btn btn-primary">Guardar</button>
@@ -128,7 +136,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
-            fetch(`{{ url_for('buscar_clientes') }}?q=${query}`)
+            fetch(`{{ url_for('main.buscar_clientes') }}?q=${query}`)
                 .then(response => response.text())
                 .then(html => {
                     tableBody.innerHTML = html;

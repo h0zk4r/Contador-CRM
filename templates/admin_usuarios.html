@@ -26,7 +26,7 @@
                     <h6 class="m-0 fw-bold text-primary">Crear Nuevo Usuario</h6>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="{{ url_for('admin_crear_usuario') }}">
+                    <form method="POST" action="{{ url_for('main.admin_crear_usuario') }}">
                         <div class="form-group mb-3">
                             <label for="username" class="form-label">Nombre de Usuario</label>
                             <input type="text" class="form-control" id="username" name="username" required>
@@ -81,7 +81,7 @@
                                            1. El usuario a editar NO es el super-admin (id=1), O
                                            2. El usuario actual ES el super-admin (id=1) y se está editando a sí mismo. #}
                                         {% if user.id != 1 or current_user.id == 1 %}
-                                        <a href="{{ url_for('admin_editar_usuario', user_id=user.id) }}" class="btn btn-warning btn-sm">
+                                        <a href="{{ url_for('main.admin_editar_usuario', user_id=user.id) }}" class="btn btn-warning btn-sm">
                                             ✏️ Editar
                                         </a>
                                         {% endif %}
@@ -89,7 +89,7 @@
                                            1. No es el usuario actual.
                                            2. El usuario a eliminar NO es admin, O el usuario actual es el super-admin (id=1). #}
                                         {% if current_user.id != user.id and (not user.is_admin or current_user.id == 1) %}
-                                        <a href="{{ url_for('admin_eliminar_usuario', user_id=user.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('¿Estás seguro de que deseas eliminar a este usuario? Esta acción no se puede deshacer.');">
+                                        <a href="{{ url_for('main.admin_eliminar_usuario', user_id=user.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('¿Estás seguro de que deseas eliminar a este usuario? Esta acción no se puede deshacer.');">
                                             🗑️ Eliminar
                                         </a>
                                         {% endif %}

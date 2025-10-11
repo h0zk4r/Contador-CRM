@@ -25,7 +25,7 @@
         <div class="mb-3">
             <label class="form-label">Fecha de Vencimiento</label>
             <input type="date" name="fecha_vencimiento" class="form-control" 
-                   value="{{ obligacion.fecha_vencimiento }}">
+                   value="{{ obligacion.fecha_vencimiento.strftime('%Y-%m-%d') }}">
         </div>
 
         <div class="mb-3">
@@ -39,12 +39,22 @@
         </div>
 
         <div class="mb-3">
+            <label class="form-label">Monto Declarado</label>
+            <input type="number" step="0.01" name="monto_declarado" class="form-control" value="{{ obligacion.monto_declarado or 0.0 }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Monto Pagado</label>
+            <input type="number" step="0.01" name="monto_pagado" class="form-control" value="{{ obligacion.monto_pagado or 0.0 }}">
+        </div>
+
+        <div class="mb-3">
             <label class="form-label">Observaciones</label>
             <textarea name="observaciones" class="form-control">{{ obligacion.observaciones }}</textarea>
         </div>
 
         <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
-        <a href="{{ url_for('obligaciones') }}" class="btn btn-secondary">↩️ Cancelar</a>
+        <a href="{{ url_for('main.obligaciones') }}" class="btn btn-secondary">↩️ Cancelar</a>
     </form>
 </div>
 {% endblock %}

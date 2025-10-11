@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, Blueprint
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import or_
 from datetime import datetime, timedelta
@@ -22,6 +22,9 @@ metadata.naming_convention = {
     "pk": "pk_%(table_name)s"
 }
 
+# Creamos un Blueprint para las rutas principales
+main_bp = Blueprint('main', __name__)
+
 # Inicializamos las extensiones sin vincularlas a una app todavía
 db = SQLAlchemy(metadata=metadata)
 login_manager = LoginManager()
@@ -38,6 +41,8 @@ class Cliente(db.Model):
     contacto = db.Column(db.String(100))   # Persona de contacto
     email = db.Column(db.String(120))      # Email
     telefono = db.Column(db.String(20))    # Teléfono o celular
+    regimen_tributario = db.Column(db.String(50)) # Ej: RER, MYPE, General
+    tipos_impuestos = db.Column(db.String(200)) # Ej: IGV, Renta, PLAME
 
     # Relación con obligaciones
     obligaciones = db.relationship('Obligacion', backref='cliente', lazy=True)
@@ -51,7 +56,15 @@ class Obligacion(db.Model):
     tipo = db.Column(db.String(100), nullable=False)
     fecha_vencimiento = db.Column(db.Date, nullable=False)
     estado = db.Column(db.String(50), default="Pendiente")
+    monto_declarado = db.Column(db.Float, default=0.0)
+    monto_pagado = db.Column(db.Float, default=0.0)
     observaciones = db.Column(db.String(250))
+
+    @property
+    def saldo_pendiente(self):
+        """Calcula el saldo pendiente de pago."""
+        return (self.monto_declarado or 0.0) - (self.monto_pagado or 0.0)
+
 
 class Tarea(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -81,6 +94,7 @@ class User(UserMixin, db.Model):
 # -------------------------------
 # Rutas principales
 # -------------------------------
+@main_bp.route('/')
 # Estas funciones se registrarán dentro de create_app()
 def index():
     # 1. Total de clientes
@@ -107,9 +121,10 @@ def index():
 # -------------------------------
 # Autenticación
 # -------------------------------
+@main_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for('index'))
+        return redirect(url_for('main.index'))
     
     # Verificamos si se debe mostrar el enlace de registro
     registration_enabled = User.query.count() == 0
@@ -121,15 +136,16 @@ def login():
         if user and user.check_password(password):
             login_user(user)
             flash('¡Bienvenido de nuevo!', 'success')
-            return redirect(url_for('index'))
+            return redirect(url_for('main.index'))
         else:
             flash('Usuario o contraseña incorrectos.', 'danger')
     return render_template('login.html', registration_enabled=registration_enabled)
 
+@main_bp.route('/register', methods=['GET', 'POST'])
 def register():
     # Si ya existe al menos un usuario, no se permite registrar más.
     if User.query.count() > 0:
-        return redirect(url_for('login'))
+        return redirect(url_for('main.login'))
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
@@ -145,13 +161,14 @@ def register():
             db.session.add(new_user)
             db.session.commit()
             flash('¡Usuario registrado con éxito! Ahora puede iniciar sesión.', 'success')
-            return redirect(url_for('login'))
+            return redirect(url_for('main.login'))
     return render_template('register.html')
 
 
+@main_bp.route('/logout')
 def logout():
     logout_user()
-    return redirect(url_for('login'))
+    return redirect(url_for('main.login'))
 
 
 # -------------------------------
@@ -165,12 +182,13 @@ def admin_required(f):
     def decorated_function(*args, **kwargs):
         if not current_user.is_authenticated or not current_user.is_admin:
             flash("Acceso no autorizado. Se requiere rol de administrador.", "danger")
-            return redirect(url_for('index'))
+            return redirect(url_for('main.index'))
         return f(*args, **kwargs)
     return decorated_function
 
 @login_required
 @admin_required
+@main_bp.route('/admin/usuarios')
 def admin_usuarios():
     """Muestra la página de gestión de usuarios."""
     usuarios = User.query.order_by(User.id).all()
@@ -178,6 +196,7 @@ def admin_usuarios():
 
 @login_required
 @admin_required
+@main_bp.route('/admin/usuarios/crear', methods=['POST'])
 def admin_crear_usuario():
     """Procesa el formulario para crear un nuevo usuario."""
     if request.method == 'POST':
@@ -201,31 +220,33 @@ def admin_crear_usuario():
             db.session.add(new_user)
             db.session.commit()
             flash(f'Usuario "{username}" creado con éxito.', 'success')
-    return redirect(url_for('admin_usuarios'))
+    return redirect(url_for('main.admin_usuarios'))
 
 @login_required
 @admin_required
+@main_bp.route('/admin/usuarios/eliminar/<int:user_id>')
 def admin_eliminar_usuario(user_id):
     """Elimina un usuario."""
     # Evitar que un admin se elimine a sí mismo
     if current_user.id == user_id:
         flash("No puedes eliminar tu propia cuenta de administrador.", "danger")
-        return redirect(url_for('admin_usuarios'))
+        return redirect(url_for('main.admin_usuarios'))
 
     user_a_eliminar = User.query.get_or_404(user_id)
     
     # Solo el super-admin (id=1) puede eliminar a otros administradores.
     if user_a_eliminar.is_admin and current_user.id != 1:
         flash("Solo el super-administrador puede eliminar a otros administradores.", "danger")
-        return redirect(url_for('admin_usuarios'))
+        return redirect(url_for('main.admin_usuarios'))
 
     db.session.delete(user_a_eliminar)
     db.session.commit()
     flash(f"Usuario '{user_a_eliminar.username}' eliminado con éxito.", "success")
-    return redirect(url_for('admin_usuarios'))
+    return redirect(url_for('main.admin_usuarios'))
 
 @login_required
 @admin_required
+@main_bp.route('/admin/usuarios/editar/<int:user_id>', methods=['GET', 'POST'])
 def admin_editar_usuario(user_id):
     """Muestra y procesa el formulario para editar un usuario."""
     user_a_editar = User.query.get_or_404(user_id)
@@ -233,7 +254,7 @@ def admin_editar_usuario(user_id):
     # Un admin normal no puede editar al super-admin (id=1)
     if user_a_editar.id == 1 and current_user.id != 1:
         flash("No tienes permiso para editar al super-administrador.", "danger")
-        return redirect(url_for('admin_usuarios'))
+        return redirect(url_for('main.admin_usuarios'))
 
     if request.method == 'POST':
         # Actualizar datos básicos
@@ -243,12 +264,12 @@ def admin_editar_usuario(user_id):
         # Validar que el nuevo username no esté en uso por OTRO usuario
         if new_username != user_a_editar.username and User.query.filter_by(username=new_username).first():
             flash(f'El nombre de usuario "{new_username}" ya existe.', 'danger')
-            return redirect(url_for('admin_editar_usuario', user_id=user_id))
+            return redirect(url_for('main.admin_editar_usuario', user_id=user_id))
 
         # Validar que el nuevo email no esté en uso por OTRO usuario
         if new_email != user_a_editar.email and User.query.filter_by(email=new_email).first():
             flash(f'El email "{new_email}" ya está en uso.', 'danger')
-            return redirect(url_for('admin_editar_usuario', user_id=user_id))
+            return redirect(url_for('main.admin_editar_usuario', user_id=user_id))
 
         user_a_editar.username = new_username
         user_a_editar.email = new_email
@@ -263,12 +284,13 @@ def admin_editar_usuario(user_id):
 
         db.session.commit()
         flash(f'Usuario "{user_a_editar.username}" actualizado con éxito.', 'success')
-        return redirect(url_for('admin_usuarios'))
+        return redirect(url_for('main.admin_usuarios'))
 
     return render_template('admin_editar_usuario.html', user=user_a_editar, active="admin_usuarios")
 
 @login_required
 @admin_required
+@main_bp.route('/admin/usuarios/cambiar_password/<int:user_id>', methods=['POST'])
 def admin_cambiar_password(user_id):
     """Procesa el cambio de contraseña para un usuario."""
     if request.method == 'POST':
@@ -277,12 +299,13 @@ def admin_cambiar_password(user_id):
         user_a_editar.set_password(password)
         db.session.commit()
         flash(f"Contraseña del usuario '{user_a_editar.username}' actualizada con éxito.", "success")
-    return redirect(url_for('admin_editar_usuario', user_id=user_id))
+    return redirect(url_for('main.admin_editar_usuario', user_id=user_id))
 
 
 # -------------------------------
 # Clientes
 # -------------------------------
+@main_bp.route('/clientes', methods=['GET', 'POST'])
 def clientes():
     if request.method == 'POST':
         nombre = request.form['nombre']
@@ -291,6 +314,8 @@ def clientes():
         contacto = request.form['contacto']
         email = request.form['email']
         telefono = request.form['telefono']
+        regimen_tributario = request.form.get('regimen_tributario', '')
+        tipos_impuestos = request.form.get('tipos_impuestos', '')
 
         nuevo = Cliente(
             nombre=nombre,
@@ -298,11 +323,13 @@ def clientes():
             domicilio=domicilio,
             contacto=contacto,
             email=email,
-            telefono=telefono
+            telefono=telefono,
+            regimen_tributario=regimen_tributario,
+            tipos_impuestos=tipos_impuestos
         )
         db.session.add(nuevo)
         db.session.commit()
-        return redirect(url_for('clientes'))
+        return redirect(url_for('main.clientes'))
 
     search_query = request.args.get('q', '')
     page = request.args.get('page', 1, type=int)
@@ -318,6 +345,7 @@ def clientes():
     clientes_paginados = query.order_by(Cliente.nombre).paginate(page=page, per_page=10, error_out=False)
     return render_template('clientes.html', active="clientes", clientes=clientes_paginados, search_query=search_query)
 
+@main_bp.route('/clientes/buscar')
 def buscar_clientes():
     search_query = request.args.get('q', '')
     
@@ -334,6 +362,7 @@ def buscar_clientes():
     # Renderizamos una plantilla parcial que solo contiene las filas de la tabla
     return render_template('_tabla_clientes_filas.html', clientes=clientes_encontrados)
 
+@main_bp.route('/clientes/ver/<int:id>')
 def ver_cliente(id):
     cliente = Cliente.query.get_or_404(id)
     # Pasamos también el objeto datetime para poder usarlo en la plantilla
@@ -343,6 +372,7 @@ def ver_cliente(id):
         active="clientes",
         datetime=datetime)
 
+@main_bp.route('/clientes/editar/<int:id>', methods=['GET', 'POST'])
 def editar_cliente(id):
     cliente = Cliente.query.get_or_404(id)
     if request.method == 'POST':
@@ -352,19 +382,23 @@ def editar_cliente(id):
         cliente.contacto = request.form['contacto']
         cliente.email = request.form['email']
         cliente.telefono = request.form['telefono']
+        cliente.regimen_tributario = request.form.get('regimen_tributario', '')
+        cliente.tipos_impuestos = request.form.get('tipos_impuestos', '')
         db.session.commit()
-        return redirect(url_for('clientes'))
+        return redirect(url_for('main.clientes'))
     return render_template('editar_cliente.html', cliente=cliente, active="clientes")
 
+@main_bp.route('/clientes/eliminar/<int:id>')
 def eliminar_cliente(id):
     cliente = Cliente.query.get_or_404(id)
     db.session.delete(cliente)
     db.session.commit()
-    return redirect(url_for('clientes'))
+    return redirect(url_for('main.clientes'))
 
 # -------------------------------
 # Obligaciones
 # -------------------------------
+@main_bp.route('/obligaciones')
 def obligaciones():
     page = request.args.get('page', 1, type=int)
     lista = Obligacion.query.order_by(Obligacion.fecha_vencimiento.desc()).paginate(page=page, per_page=10)
@@ -377,22 +411,28 @@ def obligaciones():
         datetime=datetime
     )
 
+@main_bp.route('/obligaciones/nueva', methods=['POST'])
 def nueva_obligacion():
     cliente_id = request.form['cliente_id']
     tipo = request.form['tipo']
     fecha_vencimiento = datetime.strptime(request.form['fecha_vencimiento'], "%Y-%m-%d").date()
+    monto_declarado = float(request.form.get('monto_declarado', 0.0) or 0.0)
+    monto_pagado = float(request.form.get('monto_pagado', 0.0) or 0.0)
     observaciones = request.form.get('observaciones', '')
 
     obligacion = Obligacion(
         cliente_id=cliente_id,
         tipo=tipo,
         fecha_vencimiento=fecha_vencimiento,
+        monto_declarado=monto_declarado,
+        monto_pagado=monto_pagado,
         observaciones=observaciones
     )
     db.session.add(obligacion)
     db.session.commit()
-    return redirect(url_for('obligaciones'))
+    return redirect(url_for('main.obligaciones'))
 
+@main_bp.route('/obligaciones/editar/<int:id>', methods=['GET', 'POST'])
 def editar_obligacion(id):
     obligacion = Obligacion.query.get_or_404(id)
     if request.method == 'POST':
@@ -400,27 +440,32 @@ def editar_obligacion(id):
         obligacion.tipo = request.form['tipo']
         obligacion.fecha_vencimiento = datetime.strptime(request.form['fecha_vencimiento'], "%Y-%m-%d").date()
         obligacion.estado = request.form['estado']
+        obligacion.monto_declarado = float(request.form.get('monto_declarado', 0.0) or 0.0)
+        obligacion.monto_pagado = float(request.form.get('monto_pagado', 0.0) or 0.0)
         obligacion.observaciones = request.form['observaciones']
         db.session.commit()
-        return redirect(url_for('obligaciones'))
+        return redirect(url_for('main.obligaciones'))
     clientes = Cliente.query.all()
     return render_template('editar_obligacion.html', obligacion=obligacion, clientes=clientes, active="obligaciones")
 
+@main_bp.route('/obligaciones/eliminar/<int:id>')
 def eliminar_obligacion(id):
     obligacion = Obligacion.query.get_or_404(id)
     db.session.delete(obligacion)
     db.session.commit()
-    return redirect(url_for('obligaciones'))
+    return redirect(url_for('main.obligaciones'))
 
+@main_bp.route('/obligaciones/<int:id>/<estado>')
 def cambiar_estado(id, estado):
     obligacion = Obligacion.query.get_or_404(id)
     obligacion.estado = estado
     db.session.commit()
-    return redirect(url_for('obligaciones'))
+    return redirect(url_for('main.obligaciones'))
 
 # -------------------------------
 # Otras páginas
 # -------------------------------
+@main_bp.route('/tareas', methods=['GET', 'POST'])
 def tareas():
     if request.method == 'POST':
         descripcion = request.form['descripcion']
@@ -432,23 +477,26 @@ def tareas():
         nueva_tarea = Tarea(descripcion=descripcion, fecha_limite=fecha_limite)
         db.session.add(nueva_tarea)
         db.session.commit()
-        return redirect(url_for('tareas'))
+        return redirect(url_for('main.tareas'))
 
     lista_tareas = Tarea.query.order_by(Tarea.completada, Tarea.fecha_limite.asc()).all()
     return render_template('tareas.html', active="tareas", tareas=lista_tareas, today=datetime.utcnow().date())
 
+@main_bp.route('/tareas/completar/<int:id>')
 def completar_tarea(id):
     tarea = Tarea.query.get_or_404(id)
     tarea.completada = not tarea.completada # Permite marcar y desmarcar
     db.session.commit()
-    return redirect(url_for('tareas'))
+    return redirect(url_for('main.tareas'))
 
+@main_bp.route('/tareas/eliminar/<int:id>')
 def eliminar_tarea(id):
     tarea = Tarea.query.get_or_404(id)
     db.session.delete(tarea)
     db.session.commit()
-    return redirect(url_for('tareas'))
+    return redirect(url_for('main.tareas'))
 
+@main_bp.route('/config', methods=['GET', 'POST'])
 def config():
     # app.config['UPLOAD_FOLDER'] se configura dentro de create_app,
     # por lo que necesitamos el contexto de la app para acceder a él.
@@ -484,22 +532,25 @@ def config():
                 nueva_config = Configuracion(clave=clave, valor=valor_form)
                 db.session.add(nueva_config)
         db.session.commit()
-        return redirect(url_for('config'))
+        return redirect(url_for('main.config'))
 
     # Para el GET, cargamos todas las configuraciones y las pasamos como un diccionario
     config_items = Configuracion.query.all()
     config_dict = {item.clave: item.valor for item in config_items}
     return render_template('config.html', active="config", config=config_dict)
 
+@main_bp.route('/plantillas')
 def plantillas():
     return render_template('plantillas.html', active="plantillas")
 
+@main_bp.route('/calendario')
 def calendario():
     return render_template('calendario.html', active="calendario")
 
 # -------------------------------
 # API para el Calendario
 # -------------------------------
+@main_bp.route('/api/eventos')
 def api_eventos():
     obligaciones = Obligacion.query.all()
     eventos = []
@@ -517,7 +568,7 @@ def api_eventos():
 
         eventos.append({
             'id': ob.id,
-            'url': url_for('editar_obligacion', id=ob.id),
+            'url': url_for('main.editar_obligacion', id=ob.id),
             'title': f"{ob.cliente.nombre} - {ob.tipo}",
             'start': ob.fecha_vencimiento.isoformat(),
             'color': color,
@@ -528,13 +579,14 @@ def api_eventos():
 # -------------------------------
 # Importar / Exportar
 # -------------------------------
+@main_bp.route('/exportar/<modelo>')
 def exportar_datos(modelo):
     if modelo == 'clientes':
         data = Cliente.query.all()
-        columnas = ['id', 'nombre', 'documento', 'domicilio', 'contacto', 'email', 'telefono']
+        columnas = ['id', 'nombre', 'documento', 'domicilio', 'contacto', 'email', 'telefono', 'regimen_tributario', 'tipos_impuestos']
     elif modelo == 'obligaciones':
         data = Obligacion.query.all()
-        columnas = ['id', 'cliente_id', 'tipo', 'fecha_vencimiento', 'estado', 'observaciones']
+        columnas = ['id', 'cliente_id', 'tipo', 'fecha_vencimiento', 'estado', 'monto_declarado', 'monto_pagado', 'observaciones']
     elif modelo == 'tareas':
         data = Tarea.query.all()
         columnas = ['id', 'descripcion', 'fecha_limite', 'completada']
@@ -553,13 +605,14 @@ def exportar_datos(modelo):
         headers={"Content-Disposition": f"attachment;filename={modelo}.csv"}
     )
 
+@main_bp.route('/importar/clientes', methods=['POST'])
 def importar_clientes():
     if 'archivo_clientes' not in request.files:
-        return redirect(url_for('config'))
+        return redirect(url_for('main.config'))
     
     file = request.files['archivo_clientes']
     if file.filename == '' or not file.filename.endswith('.csv'):
-        return redirect(url_for('config')) # Opcional: mostrar mensaje de error
+        return redirect(url_for('main.config')) # Opcional: mostrar mensaje de error
 
     try:
         df = pd.read_csv(file)
@@ -576,13 +629,15 @@ def importar_clientes():
                     domicilio=row.get('domicilio', ''),
                     contacto=row.get('contacto', ''),
                     email=row.get('email', ''),
-                    telefono=row.get('telefono', '')
+                    telefono=row.get('telefono', ''),
+                    regimen_tributario=row.get('regimen_tributario', ''),
+                    tipos_impuestos=row.get('tipos_impuestos', '')
                 )
                 db.session.add(nuevo_cliente)
         db.session.commit()
     except Exception as e:
         print(f"Error al importar: {e}") # Opcional: Loggear el error y mostrar un mensaje al usuario
-    return redirect(url_for('clientes'))
+    return redirect(url_for('main.clientes'))
 
 # -------------------------------
 # Application Factory
@@ -608,7 +663,7 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
-    login_manager.login_view = 'login'
+    login_manager.login_view = 'main.login'
     login_manager.login_message = "Por favor, inicie sesión para acceder a esta página."
     login_manager.login_message_category = "info"
 
@@ -633,35 +688,8 @@ def create_app():
         def load_user(user_id):
             return User.query.get(int(user_id))
 
-        # --- Registrar Rutas ---
-        app.add_url_rule('/', view_func=index)
-        app.add_url_rule('/login', view_func=login, methods=['GET', 'POST'])
-        app.add_url_rule('/register', view_func=register, methods=['GET', 'POST'])
-        app.add_url_rule('/logout', view_func=logout)
-        app.add_url_rule('/clientes', view_func=clientes, methods=['GET', 'POST'])
-        app.add_url_rule('/clientes/buscar', view_func=buscar_clientes)
-        app.add_url_rule('/admin/usuarios', view_func=admin_usuarios)
-        app.add_url_rule('/admin/usuarios/crear', view_func=admin_crear_usuario, methods=['POST'])
-        app.add_url_rule('/admin/usuarios/eliminar/<int:user_id>', view_func=admin_eliminar_usuario, methods=['GET'])
-        app.add_url_rule('/admin/usuarios/editar/<int:user_id>', view_func=admin_editar_usuario, methods=['GET', 'POST'])
-        app.add_url_rule('/admin/usuarios/cambiar_password/<int:user_id>', view_func=admin_cambiar_password, methods=['POST'])
-        app.add_url_rule('/clientes/ver/<int:id>', view_func=ver_cliente)
-        app.add_url_rule('/clientes/editar/<int:id>', view_func=editar_cliente, methods=['GET', 'POST'])
-        app.add_url_rule('/clientes/eliminar/<int:id>', view_func=eliminar_cliente)
-        app.add_url_rule('/obligaciones', view_func=obligaciones)
-        app.add_url_rule('/obligaciones/nueva', view_func=nueva_obligacion, methods=['POST'])
-        app.add_url_rule('/obligaciones/editar/<int:id>', view_func=editar_obligacion, methods=['GET', 'POST'])
-        app.add_url_rule('/obligaciones/eliminar/<int:id>', view_func=eliminar_obligacion)
-        app.add_url_rule('/obligaciones/<int:id>/<estado>', view_func=cambiar_estado)
-        app.add_url_rule('/tareas', view_func=tareas, methods=['GET', 'POST'])
-        app.add_url_rule('/tareas/completar/<int:id>', view_func=completar_tarea)
-        app.add_url_rule('/tareas/eliminar/<int:id>', view_func=eliminar_tarea)
-        app.add_url_rule('/config', view_func=config, methods=['GET', 'POST'])
-        app.add_url_rule('/plantillas', view_func=plantillas)
-        app.add_url_rule('/calendario', view_func=calendario)
-        app.add_url_rule('/api/eventos', view_func=api_eventos)
-        app.add_url_rule('/exportar/<modelo>', view_func=exportar_datos)
-        app.add_url_rule('/importar/clientes', view_func=importar_clientes, methods=['POST'])
+        # --- Registrar Blueprints ---
+        app.register_blueprint(main_bp)
 
     return app
 

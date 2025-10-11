@@ -1,14 +1,14 @@
 {% for cliente in clientes %}
 <tr>
-    <td><a href="{{ url_for('ver_cliente', id=cliente.id) }}">{{ cliente.nombre }}</a></td>
+    <td><a href="{{ url_for('main.ver_cliente', id=cliente.id) }}">{{ cliente.nombre }}</a></td>
     <td>{{ cliente.documento }}</td>
     <td>{{ cliente.contacto }}</td>
     <td>{{ cliente.email }}</td>
     <td>{{ cliente.telefono }}</td>
     <td>
-        <a href="{{ url_for('ver_cliente', id=cliente.id) }}" class="btn btn-info btn-sm" title="Ver Ficha">👁️</a>
-        <a href="{{ url_for('editar_cliente', id=cliente.id) }}" class="btn btn-warning btn-sm" title="Editar">✏️</a>
-        <a href="{{ url_for('eliminar_cliente', id=cliente.id) }}" class="btn btn-danger btn-sm" title="Eliminar" onclick="return confirm('¿Estás seguro de que deseas eliminar este cliente? Se eliminarán también todas sus obligaciones asociadas.');">🗑️</a>
+        <a href="{{ url_for('main.ver_cliente', id=cliente.id) }}" class="btn btn-info btn-sm" title="Ver Ficha">👁️</a>
+        <a href="{{ url_for('main.editar_cliente', id=cliente.id) }}" class="btn btn-warning btn-sm" title="Editar">✏️</a>
+        <a href="{{ url_for('main.eliminar_cliente', id=cliente.id) }}" class="btn btn-danger btn-sm" title="Eliminar" onclick="return confirm('¿Estás seguro de que deseas eliminar este cliente? Se eliminarán también todas sus obligaciones asociadas.');">🗑️</a>
     </td>
 </tr>
 {% else %}

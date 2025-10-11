@@ -17,10 +17,12 @@
             <p><strong>Contacto:</strong> {{ cliente.contacto }}</p>
             <p><strong>Email:</strong> <a href="mailto:{{ cliente.email }}">{{ cliente.email }}</a></p>
             <p><strong>Teléfono:</strong> <a href="https://wa.me/{{ cliente.telefono.replace(' ', '').replace('+', '') }}" target="_blank">{{ cliente.telefono }}</a></p>
+            <p><strong>Régimen Tributario:</strong> {{ cliente.regimen_tributario or 'No especificado' }}</p>
+            <p><strong>Impuestos:</strong> {{ cliente.tipos_impuestos or 'No especificado' }}</p>
         </div>
         <div class="card-footer">
-            <a href="{{ url_for('editar_cliente', id=cliente.id) }}" class="btn btn-warning">Editar</a>
-            <a href="{{ url_for('clientes') }}" class="btn btn-secondary">Volver a Clientes</a>
+            <a href="{{ url_for('main.editar_cliente', id=cliente.id) }}" class="btn btn-warning">Editar</a>
+            <a href="{{ url_for('main.clientes') }}" class="btn btn-secondary">Volver a Clientes</a>
         </div>
     </div>
 
@@ -52,7 +54,7 @@
                         </td>
                         <td>{{ ob.observaciones }}</td>
                         <td>
-                            <a href="{{ url_for('editar_obligacion', id=ob.id) }}" class="btn btn-primary btn-sm" title="Editar Obligación">✏️</a>
+                            <a href="{{ url_for('main.editar_obligacion', id=ob.id) }}" class="btn btn-primary btn-sm" title="Editar Obligación">✏️</a>
                         </td>
                     </tr>
                     {% endfor %}

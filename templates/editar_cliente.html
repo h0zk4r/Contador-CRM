@@ -31,8 +31,16 @@
             <label class="form-label">Teléfono</label>
             <input type="text" class="form-control" name="telefono" value="{{ cliente.telefono }}">
         </div>
+        <div class="mb-3">
+            <label class="form-label">Régimen Tributario</label>
+            <input type="text" class="form-control" name="regimen_tributario" value="{{ cliente.regimen_tributario }}" placeholder="Ej: RER, MYPE, General">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Tipos de Impuestos</label>
+            <input type="text" class="form-control" name="tipos_impuestos" value="{{ cliente.tipos_impuestos }}" placeholder="Ej: IGV, Renta, PLAME">
+        </div>
         <button type="submit" class="btn btn-primary">Guardar Cambios</button>
-        <a href="{{ url_for('clientes') }}" class="btn btn-secondary">Cancelar</a>
+        <a href="{{ url_for('main.clientes') }}" class="btn btn-secondary">Cancelar</a>
     </form>
 </div>
 {% endblock %}

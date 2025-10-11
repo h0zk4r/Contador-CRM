@@ -9,7 +9,8 @@
 
 <h3>Registrar nueva obligación</h3>
 
-<form method="POST" action="{{ url_for('nueva_obligacion') }}" class="row g-3 mb-4">
+<form method="POST" action="{{ url_for('main.nueva_obligacion') }}" class="row g-3 mb-4">
+    <!-- Primera fila de inputs -->
     <div class="col-md-3">
         <select name="cliente_id" class="form-select" required>
             <option value="">-- Selecciona Cliente --</option>
@@ -24,10 +25,17 @@
     <div class="col-md-2">
         <input type="date" name="fecha_vencimiento" class="form-control" required>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-2">
+        <input type="number" step="0.01" name="monto_declarado" class="form-control" placeholder="Monto Declarado">
+    </div>
+    <div class="col-md-2">
+        <input type="number" step="0.01" name="monto_pagado" class="form-control" placeholder="Monto Pagado">
+    </div>
+    <!-- Segunda fila para observaciones y botón -->
+    <div class="col-md-10">
         <input type="text" name="observaciones" class="form-control" placeholder="Observaciones">
     </div>
-    <div class="col-md-1">
+    <div class="col-md-2">
         <button type="submit" class="btn btn-primary w-100">➕</button>
     </div>
 </form>
@@ -41,6 +49,9 @@
             <th>Tipo</th>
             <th>Vencimiento</th>
             <th>Estado</th>
+            <th>Monto Declarado</th>
+            <th>Monto Pagado</th>
+            <th>Saldo Pendiente</th>
             <th>Obs.</th>
             <th>Acciones</th>
         </tr>
@@ -57,14 +68,17 @@
                     {{ ob.estado }}
                 </span>
             </td>
+            <td>S/ {{ "%.2f"|format(ob.monto_declarado or 0) }}</td>
+            <td>S/ {{ "%.2f"|format(ob.monto_pagado or 0) }}</td>
+            <td><span class="fw-bold {% if ob.saldo_pendiente > 0 %}text-danger{% endif %}">S/ {{ "%.2f"|format(ob.saldo_pendiente) }}</span></td>
             <td>{{ ob.observaciones }}</td>
             <td>
-                <a href="{{ url_for('cambiar_estado', id=ob.id, estado='Pendiente') }}" class="btn btn-warning btn-sm">⏳</a>
-                <a href="{{ url_for('cambiar_estado', id=ob.id, estado='Presentado') }}" class="btn btn-info btn-sm">📑</a>
-                <a href="{{ url_for('cambiar_estado', id=ob.id, estado='Pagado') }}" class="btn btn-success btn-sm">✅</a>
-                <a href="{{ url_for('cambiar_estado', id=ob.id, estado='Vencido') }}" class="btn btn-danger btn-sm">❌</a>
-                <a href="{{ url_for('editar_obligacion', id=ob.id) }}" class="btn btn-primary btn-sm">✏️</a>
-                <a href="{{ url_for('eliminar_obligacion', id=ob.id) }}" class="btn btn-danger btn-sm" 
+                <a href="{{ url_for('main.cambiar_estado', id=ob.id, estado='Pendiente') }}" class="btn btn-warning btn-sm" title="Marcar como Pendiente">⏳</a>
+                <a href="{{ url_for('main.cambiar_estado', id=ob.id, estado='Presentado') }}" class="btn btn-info btn-sm" title="Marcar como Presentado">📑</a>
+                <a href="{{ url_for('main.cambiar_estado', id=ob.id, estado='Pagado') }}" class="btn btn-success btn-sm" title="Marcar como Pagado">✅</a>
+                <a href="{{ url_for('main.cambiar_estado', id=ob.id, estado='Vencido') }}" class="btn btn-danger btn-sm" title="Marcar como Vencido">❌</a>
+                <a href="{{ url_for('main.editar_obligacion', id=ob.id) }}" class="btn btn-primary btn-sm" title="Editar Obligación">✏️</a>
+                <a href="{{ url_for('main.eliminar_obligacion', id=ob.id) }}" class="btn btn-danger btn-sm" title="Eliminar Obligación"
                     onclick="return confirm('¿Seguro que deseas eliminar esta obligación?');">🗑️</a>
             </td>
         </tr>
@@ -76,15 +90,15 @@
 <nav aria-label="Paginación de obligaciones">
   <ul class="pagination justify-content-center">
     <li class="page-item {% if not obligaciones_paginadas.has_prev %}disabled{% endif %}">
-      <a class="page-link" href="{{ url_for('obligaciones', page=obligaciones_paginadas.prev_num) }}">Anterior</a>
+      <a class="page-link" href="{{ url_for('main.obligaciones', page=obligaciones_paginadas.prev_num) }}">Anterior</a>
     </li>
     {% for page_num in obligaciones_paginadas.iter_pages() %}
       <li class="page-item {% if page_num == obligaciones_paginadas.page %}active{% endif %}">
-        <a class="page-link" href="{{ url_for('obligaciones', page=page_num) }}">{{ page_num }}</a>
+        <a class="page-link" href="{{ url_for('main.obligaciones', page=page_num) }}">{{ page_num }}</a>
       </li>
     {% endfor %}
     <li class="page-item {% if not obligaciones_paginadas.has_next %}disabled{% endif %}">
-      <a class="page-link" href="{{ url_for('obligaciones', page=obligaciones_paginadas.next_num) }}">Siguiente</a>
+      <a class="page-link" href="{{ url_for('main.obligaciones', page=obligaciones_paginadas.next_num) }}">Siguiente</a>
     </li>
   </ul>
 </nav>
